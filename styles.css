@@ -125,6 +125,10 @@ h1,h2,h3{margin:0;line-height:1.35}
 .tag.user{color:#ffd9a3;border-color:rgba(255,180,84,.3)}
 .tag.agent{color:#a9d8ff;border-color:rgba(77,227,255,.25)}
 
+/* pages screen: anchors need block layout */
+.pagecard{display:block;position:relative;margin-bottom:10px}
+.pagecard:active{transform:scale(.995)}
+
 /* followups / forget */
 .fcard{padding:15px;border-radius:18px;border:1px solid var(--line);margin-bottom:10px;
   background:linear-gradient(160deg, rgba(255,255,255,.06), rgba(255,255,255,.02));animation:rise .6s both}
