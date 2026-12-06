@@ -1,5 +1,5 @@
 /* AMRSAIEDAI service worker — bump CACHE on every release. */
-var CACHE = 'amrsaiedai-v1.0.1';
+var CACHE = 'amrsaiedai-v1.0.2';
 var SHELL = [
   './', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest',
   'data.enc.json', 'icon-192.png', 'icon-512.png', 'icon-512-maskable.png', 'apple-touch-icon.png'
