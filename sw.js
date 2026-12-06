@@ -1,5 +1,5 @@
-/* AMRSAIEDAI service worker — bump CACHE on every release. */
-var CACHE = 'amrsaiedai-v1.0.2';
+/* AHMED ALAA service worker — bump CACHE on every release. */
+var CACHE = 'ahmedalaa-v1.0.3';
 var SHELL = [
   './', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest',
   'data.enc.json', 'icon-192.png', 'icon-512.png', 'icon-512-maskable.png', 'apple-touch-icon.png'
