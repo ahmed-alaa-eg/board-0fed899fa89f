@@ -1,4 +1,4 @@
-/* AMRSAIEDAI — single page dashboard. All numbers come from data.enc.json. */
+/* AHMED ALAA — single page dashboard. All numbers come from data.enc.json. */
 (function () {
   'use strict';
 
@@ -513,7 +513,7 @@
 
     x.fillStyle = '#e6c068';
     x.font = '600 34px "Segoe UI", Tahoma, sans-serif';
-    x.fillText('AMRSAIEDAI', W - 84, 118);
+    x.fillText('AHMED ALAA', W - 84, 118);
     x.fillStyle = '#eef2ff';
     x.font = '700 58px "Segoe UI", Tahoma, sans-serif';
     x.fillText('حصيلة الأسبوع', W - 84, 200);
