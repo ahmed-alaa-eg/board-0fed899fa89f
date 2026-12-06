@@ -224,6 +224,7 @@
       qlink('#/week', 'كارت الأسبوع', s.closed7 + ' اتقفلت') +
       qlink('#/activity', 'سجل النشاط', 'آخر ٧ أيام') +
       qlink('#/ideas', 'الأفكار', D.ideas.length + ' فكرة') +
+      qlink('#/pages', 'صفحاتي وقنواتي', (D.pages || []).length + ' صفحة') +
       '</div>';
     v.appendChild(quick);
   };
@@ -438,6 +439,28 @@
         day.appendChild(d);
       });
       sec.appendChild(day);
+    });
+    v.appendChild(sec);
+  };
+
+  pages['/pages'] = function (v) {
+    var list = D.pages || [];
+    var sec = document.createElement('section');
+    sec.className = 'sec';
+    sec.innerHTML = '<div class="sec-head"><h3>صفحاتي وقنواتي</h3><span>' + list.length + ' رابط</span></div>' +
+      '<p class="tiny muted" style="margin:-4px 0 12px">كل كارت بيفتح الصفحة الحقيقية.</p>';
+    if (!list.length) sec.innerHTML += '<div class="big-empty">مفيش صفحات مضافة.</div>';
+    list.forEach(function (p, i) {
+      var a = document.createElement('a');
+      a.className = 'fcard';
+      a.href = p.url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.style.animationDelay = Math.min(i * 35, 240) + 'ms';
+      a.innerHTML = '<h4>' + esc(p.name) + '</h4>' +
+        '<p>' + esc(p.platform) + '</p>' +
+        '<span class="when">↗ ' + esc(p.handle) + '</span>';
+      sec.appendChild(a);
     });
     v.appendChild(sec);
   };
