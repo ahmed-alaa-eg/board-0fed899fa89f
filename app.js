@@ -452,7 +452,7 @@
     if (!list.length) sec.innerHTML += '<div class="big-empty">مفيش صفحات مضافة.</div>';
     list.forEach(function (p, i) {
       var a = document.createElement('a');
-      a.className = 'fcard';
+      a.className = 'fcard pagecard';
       a.href = p.url;
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
