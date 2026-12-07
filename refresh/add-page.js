@@ -55,8 +55,19 @@ if (pages.some(function (p) { return p.url === URL_; })) {
   process.exit(0);
 }
 
-const card = { name: NAME, platform: PLATFORM, url: URL_ };
-if (HANDLE) card.handle = HANDLE;
+// Never leave a card without a label: the renderer shows platform and handle, and a missing one
+// used to print "undefined" on the screen.
+function labelFromUrl(u) {
+  try {
+    var x = new URL(u), h = x.hostname.replace(/^www\./, '');
+    if (/youtube\.com$/.test(h) && x.pathname.indexOf('/@') === 0) return x.pathname.slice(1);
+    if (/instagram\.com$/.test(h)) return x.pathname.replace(/\//g, '') || h;
+    if (/facebook\.com$/.test(h)) return 'facebook';
+    return h;
+  } catch (e) { return 'رابط'; }
+}
+const card = { name: NAME, platform: PLATFORM || labelFromUrl(URL_), url: URL_ };
+card.handle = HANDLE || labelFromUrl(URL_);
 pages.push(card);
 fs.writeFileSync(FILE, encrypt(pages));
 
