@@ -1,5 +1,5 @@
 /* AHMED ALAA service worker — bump CACHE on every release. */
-var CACHE = 'ahmedalaa-v1.0.12';
+var CACHE = 'ahmedalaa-v1.0.13';
 var SHELL = [
   './', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest',
   'data.enc.json', 'office.enc.json', 'pages.enc.json', 'icon-192.png', 'icon-512.png', 'icon-512-maskable.png', 'apple-touch-icon.png'
