@@ -224,6 +224,7 @@
       qlink('#/week', 'كارت الأسبوع', s.closed7 + ' اتقفلت') +
       qlink('#/activity', 'سجل النشاط', 'آخر ٧ أيام') +
       qlink('#/ideas', 'الأفكار', D.ideas.length + ' فكرة') +
+      qlink('#/office', 'مكتب الترسانة', 'شوف كل قسم على مكتبه') +
       qlink('#/pages', 'صفحاتي وقنواتي', (D.pages || []).length + ' صفحة') +
       '</div>';
     v.appendChild(quick);
@@ -463,6 +464,140 @@
       sec.appendChild(a);
     });
     v.appendChild(sec);
+  };
+
+  /* ---------- الترسانة: 3D office ---------- */
+  var ST = { on: { ar: 'شغال', c: '#3ddc97' }, wait: { ar: 'مستني', c: '#ffb454' }, off: { ar: 'واقف', c: '#6b7a99' } };
+  function agentState(a) {
+    if (a.status === 'completed') return 'off';
+    var mins = (now() - new Date(a.lastAt).getTime()) / 60000;
+    if (mins <= 45) return 'on';
+    if (mins <= 720) return 'wait';
+    return 'off';
+  }
+  function agoAr(iso) {
+    var mins = Math.max(0, Math.round((now() - new Date(iso).getTime()) / 60000));
+    if (mins < 2) return 'دلوقتي';
+    if (mins < 60) return 'قبل ' + mins + ' دقيقة';
+    var h = Math.round(mins / 60);
+    if (h < 24) return 'قبل ' + h + ' ساعة';
+    var d = Math.round(h / 24);
+    return d === 1 ? 'قبل يوم' : 'قبل ' + d + ' أيام';
+  }
+  function deskSVG(x, y, dept, job, st, i) {
+    var c = ST[st].c, dim = st === 'off' ? 0.55 : 1;
+    var s = '<g class="desk" data-i="' + i + '" opacity="' + dim + '">';
+    s += '<ellipse class="floor-ring" cx="' + x + '" cy="' + (y + 44) + '" rx="76" ry="30" stroke="' + c + '"/>';
+    s += '<polygon points="' + (x - 75) + ',' + y + ' ' + x + ',' + (y - 34) + ' ' + (x + 75) + ',' + y + ' ' + x + ',' + (y + 34) + '" fill="#1b2742" stroke="#2d3d63"/>';
+    s += '<polygon points="' + (x - 75) + ',' + y + ' ' + x + ',' + (y + 34) + ' ' + x + ',' + (y + 34 + 34) + ' ' + (x - 75) + ',' + (y + 34) + '" fill="#131d33"/>';
+    s += '<polygon points="' + (x + 75) + ',' + y + ' ' + x + ',' + (y + 34) + ' ' + x + ',' + (y + 34 + 34) + ' ' + (x + 75) + ',' + (y + 34) + '" fill="#0f1728"/>';
+    // monitor
+    s += '<ellipse cx="' + x + '" cy="' + (y + 52) + '" rx="86" ry="22" fill="#05080f" opacity="0.55"/>';
+    s += '<rect class="mon" x="' + (x - 36) + '" y="' + (y - 56) + '" width="72" height="44" rx="7" fill="#0a1020" stroke="#33456e"/>';
+    s += '<rect class="screen" x="' + (x - 31) + '" y="' + (y - 51) + '" width="62" height="34" rx="4" fill="' + c + '"/>';
+    s += '<rect x="' + (x - 5) + '" y="' + (y - 12) + '" width="10" height="10" fill="#26314c"/>';
+    // chair + figure behind desk
+    s += '<circle cx="' + (x + 48) + '" cy="' + (y - 74) + '" r="10" fill="#e7ecf9"/>';
+    s += '<path d="M' + (x + 34) + ' ' + (y - 50) + ' q14 -20 28 0 z" fill="#cfd8ee"/>';
+    // labels (upright)
+    s += '<text class="d-dept" x="' + x + '" y="' + (y - 128) + '" text-anchor="middle" direction="rtl">' + esc(dept) + '</text>';
+    s += '<text class="d-job" x="' + x + '" y="' + (y - 104) + '" text-anchor="middle" direction="rtl">' + esc(job) + '</text>';
+    s += '<text class="d-st" x="' + x + '" y="' + (y - 84) + '" text-anchor="middle" direction="rtl" fill="' + c + '">' + ST[st].ar + '</text>';
+    s += '</g>';
+    return s;
+  }
+
+  pages['/office'] = function (v) {
+    var o = D.office;
+    if (!o) { v.innerHTML = '<div class="big-empty">مفيش بيانات للمكتب.</div>'; return; }
+    var all = [o.boss].concat(o.agents);
+    var states = all.map(agentState);
+    var counts = { on: 0, wait: 0, off: 0 };
+    states.forEach(function (s) { counts[s]++; });
+
+    var sec = document.createElement('section');
+    sec.className = 'sec';
+    sec.innerHTML = '<div class="sec-head"><h3>مكتب الترسانة</h3><span>' + all.length + ' مكتب</span></div>';
+
+    var strip = document.createElement('div');
+    strip.className = 'ostrip';
+    strip.innerHTML = ['on', 'wait', 'off'].map(function (k) {
+      return '<div class="ostat"><i style="background:' + ST[k].c + '"></i><b>' + counts[k] + '</b><span>' + ST[k].ar + '</span></div>';
+    }).join('');
+    sec.appendChild(strip);
+
+    // ---- isometric scene ----
+    var rowH = 186, xL = 196, xR = 512, top = 150;
+    var rows = Math.ceil(all.length / 2);
+    var H = top + rows * rowH + 40;
+    var svg = '<svg class="office" viewBox="0 0 700 ' + H + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="مكتب الترسانة">';
+    svg += '<defs><filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>';
+    svg += '<linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101a30"/><stop offset="1" stop-color="#080d1a"/></linearGradient></defs>';
+    svg += '<rect x="0" y="0" width="700" height="' + H + '" fill="url(#fl)"/>';
+    // iso floor grid
+    var g = '<g stroke="#1d2a47" stroke-width="1" opacity="0.55">';
+    for (var i = -12; i < 24; i++) {
+      var x0 = i * 80;
+      g += '<line x1="' + x0 + '" y1="0" x2="' + (x0 + H * 0.5) + '" y2="' + H + '"/>';
+      g += '<line x1="' + x0 + '" y1="0" x2="' + (x0 - H * 0.5) + '" y2="' + H + '"/>';
+    }
+    svg += g + '</g>';
+    // desks
+    all.forEach(function (a, i) {
+      var col = i % 2, row = Math.floor(i / 2);
+      var x = col === 0 ? xL : xR;
+      var y = top + row * rowH + (col === 1 ? 26 : 0);
+      svg += deskSVG(x, y, a.dept, a.job, states[i], i);
+    });
+    svg += '</svg>';
+    var scene = document.createElement('div');
+    scene.className = 'oscene';
+    scene.innerHTML = svg;
+    sec.appendChild(scene);
+
+    var note = document.createElement('p');
+    note.className = 'tiny muted';
+    note.style.margin = '8px 0 0';
+    note.textContent = 'الحالة بتتحسب من آخر نشاط حقيقي لكل قسم: شغال لو اشتغل في آخر ٤٥ دقيقة، مستني لو أقل من ٦ ساعات، وواقف لو أكتر. اضغط على مكتب تشوف تفاصيله تحت.';
+    sec.appendChild(note);
+
+    // ---- arsenal names ----
+    var ar = document.createElement('div');
+    ar.className = 'sec';
+    ar.innerHTML = '<div class="sec-head"><h3>أسماء الترسانة</h3></div>';
+    (o.arsenal || []).forEach(function (p) {
+      var c = document.createElement('div');
+      c.className = 'fcard';
+      c.innerHTML = '<h4>' + esc(p.name) + '</h4><p>' + esc(p.role) + '</p>';
+      ar.appendChild(c);
+    });
+    sec.appendChild(ar);
+
+    // ---- detail cards ----
+    var list = document.createElement('div');
+    list.className = 'sec';
+    list.innerHTML = '<div class="sec-head"><h3>كل مكتب بتفاصيله</h3></div>';
+    all.forEach(function (a, i) {
+      var st = states[i];
+      var c = document.createElement('div');
+      c.className = 'ocard';
+      c.id = 'ocard-' + i;
+      c.innerHTML = '<div class="orow"><h4>' + esc(a.dept) + '</h4>' +
+        '<span class="opill" style="color:' + ST[st].c + ';border-color:' + ST[st].c + '55;background:' + ST[st].c + '1a">' + ST[st].ar + '</span></div>' +
+        '<p>' + esc(a.job) + '</p><span class="tiny muted">آخر نشاط ' + esc(agoAr(a.lastAt)) + ' · ' + esc(fmtTime(a.lastAt)) + '</span>';
+      list.appendChild(c);
+    });
+    sec.appendChild(list);
+    v.appendChild(sec);
+
+    scene.querySelectorAll('.desk').forEach(function (d) {
+      d.addEventListener('click', function () {
+        var i = +d.getAttribute('data-i');
+        document.querySelectorAll('.ocard').forEach(function (c) { c.classList.remove('sel'); });
+        var card = document.getElementById('ocard-' + i);
+        if (card) { card.classList.add('sel'); card.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+      });
+    });
   };
 
   pages['/week'] = function (v) {
