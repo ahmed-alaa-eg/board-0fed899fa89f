@@ -1,22 +1,27 @@
 #!/usr/bin/env node
 /*
- * add-page.js — add one card to «صفحاتي وقنواتي» without touching the private payload.
+ * add-page.js — add or remove one card in «صفحاتي وقنواتي», without touching the private payload.
  *
  * NO SECRET IS NEEDED. pages.enc.json uses a published constant from app.js
  * (PAGES_KEY = 'ahmed-alaa-pages-v1', key = SHA-256 of that string) — obfuscation, not secrecy,
  * exactly like office.enc.json. See README.md.
  *
- * USAGE
+ * ADD
  *   node refresh/add-page.js --name "القرآن الكريم" --platform "فيسبوك — الصفحة" \
- *        --url "https://www.facebook.com/profile.php?id=..." [--handle "@name"]
+ *        --url "https://www.facebook.com/profile.php?id=..." [--handle "facebook"]
  *
- * Prints ADDED / UNCHANGED. Writes pages.enc.json and bumps sw.js only when the card is new.
- * Then commit pages.enc.json (and sw.js) with the GitHub web UI, as README.md describes.
+ * REMOVE
+ *   node refresh/add-page.js --remove --url "https://www.instagram.com/__form.x_/"
+ *   node refresh/add-page.js --remove --name "FORMX"
+ *
+ * Prints ADDED / REMOVED / UNCHANGED / NOT FOUND. Writes pages.enc.json and bumps sw.js only when
+ * the set of cards actually changed. Then commit pages.enc.json and sw.js with the GitHub web UI.
  *
  * RULES
- *   - Only a URL that was actually verified goes in. If you cannot confirm the page exists, do not
- *     add it; say which one is missing instead.
- *   - The url must start with https:// and the script refuses anything else.
+ *   - Only a URL that was actually verified goes in. Facebook pages resolve for anyone; Instagram
+ *     cannot be checked without a session, so a card there needs confirmation from whoever runs the
+ *     account. A card is a promise that the link works, so a dead one comes out, not stays.
+ *   - The url must start with https://.
  */
 const fs = require('fs');
 const crypto = require('crypto');
@@ -31,9 +36,7 @@ const URL_ = arg('url');
 const HANDLE = arg('handle', '');
 const FILE = arg('file', '/downloads/amrsaiedai/pages.enc.json');
 const SW = arg('sw', '/downloads/amrsaiedai/sw.js');
-
-if (!NAME || !URL_) { console.error('need --name and --url'); process.exit(2); }
-if (!/^https:\/\//.test(URL_)) { console.error('refusing a url that is not https://'); process.exit(2); }
+const REMOVE = process.argv.indexOf('--remove') > -1;
 
 function decrypt(blob) {
   const d = crypto.createDecipheriv('aes-256-gcm', KEY, Buffer.from(blob.iv, 'base64'));
@@ -48,12 +51,33 @@ function encrypt(obj) {
   return JSON.stringify({ v: 1, alg: 'AES-256-GCM', kdf: 'SHA-256(PAGES_KEY)',
     iv: iv.toString('base64'), ct: ct.toString('base64') });
 }
+function bumpCache() {
+  try {
+    const sw = fs.readFileSync(SW, 'utf8');
+    const m = sw.match(/ahmedalaa-v(\d+)\.(\d+)\.(\d+)/);
+    if (!m) return null;
+    const next = 'ahmedalaa-v' + m[1] + '.' + m[2] + '.' + (parseInt(m[3], 10) + 1);
+    fs.writeFileSync(SW, sw.replace(m[0], next));
+    return next;
+  } catch (e) { return null; }
+}
 
-const pages = decrypt(JSON.parse(fs.readFileSync(FILE, 'utf8')));
-if (pages.some(function (p) { return p.url === URL_; })) {
-  console.log('UNCHANGED (that url is already a card)');
+if (REMOVE) {
+  if (!URL_ && !NAME) { console.error('need --url or --name to remove'); process.exit(2); }
+  const before = decrypt(JSON.parse(fs.readFileSync(FILE, 'utf8')));
+  const kept = before.filter(function (p) {
+    if (URL_) return p.url !== URL_;
+    return p.name !== NAME;
+  });
+  if (kept.length === before.length) { console.log('NOT FOUND (nothing matched)'); process.exit(0); }
+  fs.writeFileSync(FILE, encrypt(kept));
+  const c = bumpCache();
+  console.log('REMOVED ' + (before.length - kept.length) + ' card · ' + kept.length + ' left' + (c ? ' · cache ' + c : ''));
   process.exit(0);
 }
+
+if (!NAME || !URL_) { console.error('need --name and --url'); process.exit(2); }
+if (!/^https:\/\//.test(URL_)) { console.error('refusing a url that is not https://'); process.exit(2); }
 
 // Never leave a card without a label: the renderer shows platform and handle, and a missing one
 // used to print "undefined" on the screen.
@@ -66,19 +90,16 @@ function labelFromUrl(u) {
     return h;
   } catch (e) { return 'رابط'; }
 }
+
+const pages = decrypt(JSON.parse(fs.readFileSync(FILE, 'utf8')));
+if (pages.some(function (p) { return p.url === URL_; })) {
+  console.log('UNCHANGED (that url is already a card)');
+  process.exit(0);
+}
+
 const card = { name: NAME, platform: PLATFORM || labelFromUrl(URL_), url: URL_ };
 card.handle = HANDLE || labelFromUrl(URL_);
 pages.push(card);
 fs.writeFileSync(FILE, encrypt(pages));
-
-let bumped = null;
-try {
-  const sw = fs.readFileSync(SW, 'utf8');
-  const m = sw.match(/ahmedalaa-v(\d+)\.(\d+)\.(\d+)/);
-  if (m) {
-    bumped = 'ahmedalaa-v' + m[1] + '.' + m[2] + '.' + (parseInt(m[3], 10) + 1);
-    fs.writeFileSync(SW, sw.replace(m[0], bumped));
-  }
-} catch (e) {}
-
+const bumped = bumpCache();
 console.log('ADDED ' + NAME + ' · ' + pages.length + ' cards' + (bumped ? ' · cache ' + bumped : ''));
