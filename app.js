@@ -478,6 +478,19 @@
     v.appendChild(sec);
   };
 
+  function linkHost(u) {
+    try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return 'رابط'; }
+  }
+  function linkHandle(u) {
+    try {
+      var x = new URL(u), h = x.hostname.replace(/^www\./, '');
+      if (/youtube\.com$/.test(h) && x.pathname.indexOf('/@') === 0) return x.pathname.slice(1);
+      if (/instagram\.com$/.test(h)) return x.pathname.replace(/\//g, '') || h;
+      if (/facebook\.com$/.test(h)) return 'facebook';
+      return h;
+    } catch (e) { return 'رابط'; }
+  }
+
   pages['/pages'] = function (v) {
     var list = D.pages || [];
     var sec = document.createElement('section');
@@ -493,8 +506,8 @@
       a.rel = 'noopener noreferrer';
       a.style.animationDelay = Math.min(i * 35, 240) + 'ms';
       a.innerHTML = '<h4>' + esc(p.name) + '</h4>' +
-        '<p>' + esc(p.platform) + '</p>' +
-        '<span class="when">↗ ' + esc(p.handle) + '</span>';
+        '<p>' + esc(p.platform || linkHost(p.url)) + '</p>' +
+        '<span class="when">↗ ' + esc(p.handle || linkHandle(p.url)) + '</span>';
       sec.appendChild(a);
     });
     v.appendChild(sec);
