@@ -224,7 +224,7 @@
       qlink('#/week', 'كارت الأسبوع', s.closed7 + ' اتقفلت') +
       qlink('#/activity', 'سجل النشاط', 'آخر ٧ أيام') +
       qlink('#/ideas', 'الأفكار', D.ideas.length + ' فكرة') +
-      qlink('#/office', 'مكتب الترسانة', 'شوف كل قسم على مكتبه') +
+      qlink('#/office', 'مكتب الترسانة', 'صورة المكتب وآخر نشاط لكل قسم') +
       qlink('#/pages', 'صفحاتي وقنواتي', (D.pages || []).length + ' صفحة') +
       '</div>';
     v.appendChild(quick);
@@ -467,16 +467,17 @@
   };
 
   /* ---------- الترسانة: 3D office ---------- */
-  var ST = { on: { ar: 'شغال', c: '#3ddc97' }, wait: { ar: 'مستني', c: '#ffb454' }, off: { ar: 'واقف', c: '#6b7a99' } };
+  var ST = { on: { ar: 'حديث', c: '#3ddc97' }, wait: { ar: 'ساعات', c: '#ffb454' }, off: { ar: 'قديم', c: '#6b7a99' } };
+  function refTime() { return D.office && D.office.built_at ? new Date(D.office.built_at).getTime() : now(); }
   function agentState(a) {
     if (a.status === 'completed') return 'off';
-    var mins = (now() - new Date(a.lastAt).getTime()) / 60000;
+    var mins = (refTime() - new Date(a.lastAt).getTime()) / 60000;
     if (mins <= 45) return 'on';
     if (mins <= 720) return 'wait';
     return 'off';
   }
   function agoAr(iso) {
-    var mins = Math.max(0, Math.round((now() - new Date(iso).getTime()) / 60000));
+    var mins = Math.max(0, Math.round((refTime() - new Date(iso).getTime()) / 60000));
     if (mins < 2) return 'دلوقتي';
     if (mins < 60) return 'قبل ' + mins + ' دقيقة';
     var h = Math.round(mins / 60);
@@ -519,6 +520,12 @@
     sec.className = 'sec';
     sec.innerHTML = '<div class="sec-head"><h3>مكتب الترسانة</h3><span>' + all.length + ' مكتب</span></div>';
 
+    var asof = document.createElement('div');
+    asof.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border-radius:14px;border:1px solid rgba(255,180,84,.45);background:rgba(255,180,84,.10);margin-bottom:10px';
+    asof.innerHTML = '<span style="font-size:13px;font-weight:700;color:#ffb454">صورة البيانات</span>' +
+      '<span style="font-size:12.5px;color:#dbe3f5;text-align:left">آخر تحديث: ' + esc(fmtTime(o.built_at)) + ' · ' + esc(fmtDate(o.built_at)) + '</span>';
+    sec.appendChild(asof);
+
     var strip = document.createElement('div');
     strip.className = 'ostrip';
     strip.innerHTML = ['on', 'wait', 'off'].map(function (k) {
@@ -558,7 +565,7 @@
     var note = document.createElement('p');
     note.className = 'tiny muted';
     note.style.margin = '8px 0 0';
-    note.textContent = 'الحالة بتتحسب من آخر نشاط حقيقي لكل قسم: شغال لو اشتغل في آخر ٤٥ دقيقة، مستني لو أقل من ٦ ساعات، وواقف لو أكتر. اضغط على مكتب تشوف تفاصيله تحت.';
+    note.textContent = 'الأرقام دي صورة وقت التجميع اللي فوق، مش لحظية. الكلمة تحت كل مكتب بتقول آخر نشاط لكل قسم قبل الوقت ده: «حديث» لو اشتغل في آخر ٤٥ دقيقة، «ساعات» لو خلال ١٢ ساعة، «قديم» لو أقدم. اضغط على مكتب تشوف تفاصيله تحت.';
     sec.appendChild(note);
 
     // ---- arsenal names ----
