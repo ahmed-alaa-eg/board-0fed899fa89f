@@ -112,6 +112,23 @@ Current cards (9): سير وأثر ×3 (يوتيوب، فيسبوك، إنستج
 FORMX ×2 (فيسبوك، إنستجرام), Instinct AI (فيسبوك), لقطة ستور. Deliberately absent: «تذكرة» — no page
 by that name exists in any session record.
 
+
+### How a link gets verified before it becomes a card
+
+Open it in a clean browser with no logins and read what lands. That works for YouTube, the store and
+every Facebook page: a live page renders its name and follower count, and Facebook rewrites the
+profile.php?id= URL to /people/<name>/<id>/ on its own.
+
+Instagram cannot be verified this way and must not be faked either way: a real account, a dead handle
+and an invented handle all return the identical login page. Do not read that login wall as evidence
+that an account exists or that it does not. We also have no Graph API token, so Meta is reachable only
+through the browser session, and that session belongs to the user — do not drive it through automation
+just to check a URL. If an Instagram link cannot be confirmed by whoever runs the account, it stays
+off the screen and is named in the report.
+
+Cards removed for this reason: FORMX Instagram (@__form.x_, dead) and سير وأثر Instagram
+(@seer_waathar, unverifiable). Both come back the moment a confirmed link exists.
+
 ## Why not a GitHub Action
 
 Actions can rebuild the site but cannot reach the agent records, which are the source of truth for
