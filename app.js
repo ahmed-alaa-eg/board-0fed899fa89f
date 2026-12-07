@@ -52,6 +52,23 @@
     return JSON.parse(new TextDecoder().decode(bytes));
   }
 
+  /* ---------- office feed (public constant key, see refresh/README.md) ---------- */
+  // This key is deliberately published: it only protects office.enc.json from a casual reader,
+  // not from anyone who reads this file. It exists so the refresh job needs no handover.
+  var OFFICE_KEY = 'ahmed-alaa-tarsana-office-v1';
+  async function mergeOffice(data) {
+    try {
+      var r = await fetch('office.enc.json?t=' + now(), { cache: 'no-store' });
+      if (!r.ok) return;
+      var b = await r.json();
+      var h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(OFFICE_KEY));
+      var k = await crypto.subtle.importKey('raw', h, 'AES-GCM', false, ['decrypt']);
+      var plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBuf(b.iv) }, k, b64ToBuf(b.ct));
+      var office = JSON.parse(new TextDecoder().decode(plain));
+      if (office && office.agents && office.agents.length) data.office = office;
+    } catch (e) { /* fall back to the copy inside the encrypted payload */ }
+  }
+
   /* ---------- data load ---------- */
   async function fetchBlob() {
     try {
@@ -82,6 +99,7 @@
     var data = await decryptPayload(blob, key);
     var exported = await crypto.subtle.exportKey('raw', key);
     sessionStorage.setItem('amr.key', bufToB64(exported));
+    await mergeOffice(data);
     D = data;
     start();
   }
