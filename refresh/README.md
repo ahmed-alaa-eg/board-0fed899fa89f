@@ -1,54 +1,78 @@
 # refresh-office — keep «مكتب الترسانة» honest
 
 The board at https://ahmed-alaa-eg.github.io/board-0fed899fa89f/ is a static GitHub Pages site.
-Its payload `data.enc.json` only changes when someone commits a new one, so the office screen is a
-snapshot and says so: the amber banner on the screen shows `data.office.built_at`, the moment the
-data was captured. The ثلاثة buckets (حديث / ساعات / قديم) are computed against that capture time,
-never against the visitor's clock.
+Its data only changes when someone commits a new file, so the office screen is a snapshot and says
+so: the amber banner shows `built_at`, the moment the data was captured, and the three buckets
+(حديث / ساعات / قديم) are computed against that capture time, never against the visitor's clock.
 
-This folder holds the one script that refreshes the snapshot.
+This folder holds the one script that refreshes the snapshot. **It needs no passphrase and no
+handover from another agent.**
 
-## What it reads
+## Where the key is, and what it actually protects
 
-- `--tsv` — two tab-separated columns, `<agent_id>` and an ISO-8601 UTC timestamp, one row per agent.
-  Produce it from the observation database (tools box):
+Two different things are encrypted on this site, with two different keys.
+
+1. `data.enc.json` — the private dashboard payload (tasks, projects, followups). Its key is derived
+   with PBKDF2-SHA256 (600k iterations) from the passphrase Ahmed types into the gate. That key is
+   **not in any published file**: `app.js` derives it from the typed passphrase and keeps it only in
+   `sessionStorage` for that browser session (see `deriveKey` and `unlock`). Nobody can decrypt that
+   file without the passphrase, so no agent needs to touch it, and none should.
+
+2. `office.enc.json` — only the office desks (department names, job lines, timestamps, statuses, and
+   the arsenal strip). It is encrypted with a **published constant**, so any agent can refresh it:
+
+   - constant: `OFFICE_KEY = 'ahmed-alaa-tarsana-office-v1'`, defined in `app.js` (search `OFFICE_KEY`)
+   - key: `SHA-256(UTF-8 bytes of that string)` -> 32 bytes
+   - cipher: AES-256-GCM, 12-byte IV; `iv` and `ct` are base64, the GCM tag is appended to `ct`
+   - file shape: `{v:1, alg:'AES-256-GCM', kdf:'SHA-256(OFFICE_KEY)', iv, ct}`
+
+   Be clear about what this is: **obfuscation, not secrecy.** Anyone who reads `app.js` can decrypt
+   `office.enc.json`. It keeps the file from being plaintext to a casual visitor; it does not protect
+   it. That is deliberate, because it is what makes a handover-free refresh possible. The file holds
+   no personal data: no phone number, no email address, no links.
+
+   At load the page fetches `office.enc.json` and, if it decrypts, uses it in place of the office copy
+   inside `data.enc.json`. If the fetch fails, the page falls back to that embedded copy, so a broken
+   refresh can never blank the screen.
+
+## What the script reads
+
+- `--tsv` — two tab-separated columns, `<agent_id>` and an ISO-8601 UTC timestamp, one row per agent:
 
   ```
   tools observations sql --query "SELECT agent_id, to_char(max(ts) AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS last_iso FROM chat_events WHERE ts >= '<seven days ago, e.g. 2026-12-01T00:00:00+02:00>' GROUP BY agent_id ORDER BY 2 DESC" --json | jq -r '.rows[] | @tsv' > /tmp/agent_activity.tsv
   tools workspace put --path /tmp/agent_activity.tsv
   ```
 
-- `--data` — the encrypted payload, default `/downloads/amrsaiedai/data.enc.json`.
-- `--key`  — the passphrase file, default `/downloads/amrsaiedai/.key`. Never print it, never commit it.
+- `--file` — `office.enc.json` (default `/downloads/amrsaiedai/office.enc.json`). If the local copy is
+  missing, fetch it from the repo first:
+  `curl -s https://raw.githubusercontent.com/ahmed-alaa-eg/board-0fed899fa89f/main/office.enc.json -o /downloads/amrsaiedai/office.enc.json`
 
-Each desk in the payload carries the `agentId` of the real task agent behind it, so the script
-matches activity by id, not by Arabic name. Desks without an id are left alone.
+Each desk carries the `agentId` of the real task agent behind it, so activity is matched by id, not by
+Arabic name. Desks without an id are left alone.
 
 ## What it writes
 
-- `data.enc.json` — same format (AES-256-GCM, PBKDF2-SHA256 600k, gzip), with fresh `lastAt` per
-  desk, a new `built_at`, and a `content_hash` fingerprint of the desk state.
-- `sw.js` — bumps the cache version (`ahmedalaa-vX.Y.Z` → `+1` patch) so the service worker drops
-  the old payload.
-- Before encrypting, every string in the payload is scrubbed of email addresses and Egyptian mobile
-  numbers. That is deliberate: the file is public even though its contents are encrypted.
+- `office.enc.json` — same format, fresh `lastAt` per desk, a new `built_at`, and a `content_hash`.
+- `sw.js` — bumps the cache version (`ahmedalaa-vX.Y.Z` -> +1 patch) so the service worker drops the
+  old file.
 
-**It only writes when something changed.** If no desk's `lastAt` moved, or the resulting fingerprint
-matches the stored one, it prints `UNCHANGED`, writes nothing, and exits 0 — a quiet night makes no
-commit. A summary is left in `/tmp/refresh-status.json`.
+**Only when something changed.** If no desk moved it prints `UNCHANGED`, writes nothing, exits 0, so a
+quiet night makes no commit. A summary lands in `/tmp/refresh-status.json`.
 
 ## How to run it, end to end
 
 1. `node /downloads/amrsaiedai/refresh/refresh-office.js --tsv /tmp/agent_activity.tsv`
-   (run in the workspace box; it needs node, which the tools box does not have)
-2. If it printed `CHANGED`, deploy the changed files with the GitHub web UI:
-   - open `https://github.com/ahmed-alaa-eg/board-0fed899fa89f/edit/main/data.enc.json`
-   - `find` for the code editor textbox **whose text matches /file contents/** (the first hit is
-     usually the search box and silently commits nothing), fill it with the local file, click
-     "Commit changes…", then the dialog's "Commit changes".
-   - repeat for `sw.js` if the version was bumped.
-3. Verify, do not assume: `curl -s https://ahmed-alaa-eg.github.io/board-0fed899fa89f/sw.js | grep -o
-   'ahmedalaa-v[0-9.]*'` shows the new version, and the page's amber banner shows the new time.
+   (workspace box; it needs node, which the tools box does not have)
+2. If it printed `CHANGED`, commit through the GitHub web UI:
+   - `https://github.com/ahmed-alaa-eg/board-0fed899fa89f/edit/main/office.enc.json`
+   - `.../edit/main/sw.js` if the cache version was bumped
+   - Fill the code editor textbox **whose text matches /file contents/** — the first search hit is
+     usually the search box, and filling that one commits nothing while the page still looks fine.
+     Then click "Commit changes…", then the dialog's "Commit changes".
+3. Verify, do not assume:
+   `curl -s https://ahmed-alaa-eg.github.io/board-0fed899fa89f/sw.js | grep -o 'ahmedalaa-v[0-9.]*'`
+   and open the page: the amber banner must show the new time.
 
 ## Why not a GitHub Action
 
