@@ -69,6 +69,21 @@
     } catch (e) { /* fall back to the copy inside the encrypted payload */ }
   }
 
+  /* ---------- pages feed (public constant key, see refresh/README.md) ---------- */
+  var PAGES_KEY = 'ahmed-alaa-pages-v1';
+  async function mergePages(data) {
+    try {
+      var r = await fetch('pages.enc.json?t=' + now(), { cache: 'no-store' });
+      if (!r.ok) return;
+      var b = await r.json();
+      var h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(PAGES_KEY));
+      var k = await crypto.subtle.importKey('raw', h, 'AES-GCM', false, ['decrypt']);
+      var plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBuf(b.iv) }, k, b64ToBuf(b.ct));
+      var pages = JSON.parse(new TextDecoder().decode(plain));
+      if (Array.isArray(pages) && pages.length) data.pages = pages;
+    } catch (e) { /* fall back to the copy inside the encrypted payload */ }
+  }
+
   /* ---------- data load ---------- */
   async function fetchBlob() {
     try {
@@ -100,6 +115,7 @@
     var exported = await crypto.subtle.exportKey('raw', key);
     sessionStorage.setItem('amr.key', bufToB64(exported));
     await mergeOffice(data);
+    await mergePages(data);
     D = data;
     start();
   }
