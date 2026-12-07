@@ -74,6 +74,34 @@ quiet night makes no commit. A summary lands in `/tmp/refresh-status.json`.
    `curl -s https://ahmed-alaa-eg.github.io/board-0fed899fa89f/sw.js | grep -o 'ahmedalaa-v[0-9.]*'`
    and open the page: the amber banner must show the new time.
 
+
+## Adding a card to «صفحاتي وقنواتي»
+
+Cards live in `pages.enc.json`, encrypted with the published constant `PAGES_KEY =
+'ahmed-alaa-pages-v1'` in `app.js` (key = SHA-256 of that string, AES-256-GCM). Same deal as the
+office feed: obfuscation, not secrecy, and no handover needed.
+
+One command adds a card:
+
+```
+node /downloads/amrsaiedai/refresh/add-page.js \
+  --name "القرآن الكريم" --platform "فيسبوك — الصفحة" \
+  --url "https://www.facebook.com/profile.php?id=61582397411376"
+```
+
+It refuses anything that is not `https://`, refuses a URL that is already a card (prints
+`UNCHANGED`), appends otherwise, rewrites `pages.enc.json`, bumps the cache version in `sw.js`, and
+prints `ADDED … · N cards · cache ahmedalaa-vX.Y.Z`. Then commit `pages.enc.json` and `sw.js`.
+
+Rule that matters more than the mechanics: only a URL that was actually verified goes in. Facebook
+blocks anonymous requests, so a page URL is verified by the agent that publishes there or by the
+account holder, not by fetching it. If a page cannot be confirmed it stays off the screen and is
+named in the report — the screen never carries a guessed link.
+
+Current cards (9): سير وأثر ×3 (يوتيوب، فيسبوك، إنستجرام), ذِكْرْ (فيسبوك), القرآن الكريم (فيسبوك),
+FORMX ×2 (فيسبوك، إنستجرام), Instinct AI (فيسبوك), لقطة ستور. Deliberately absent: «تذكرة» — no page
+by that name exists in any session record.
+
 ## Why not a GitHub Action
 
 Actions can rebuild the site but cannot reach the agent records, which are the source of truth for
