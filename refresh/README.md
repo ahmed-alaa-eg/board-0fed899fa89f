@@ -93,6 +93,16 @@ It refuses anything that is not `https://`, refuses a URL that is already a card
 `UNCHANGED`), appends otherwise, rewrites `pages.enc.json`, bumps the cache version in `sw.js`, and
 prints `ADDED … · N cards · cache ahmedalaa-vX.Y.Z`. Then commit `pages.enc.json` and `sw.js`.
 
+Removing a card uses the same script, so nobody edits the file by hand:
+
+```
+node /downloads/amrsaiedai/refresh/add-page.js --remove --url "https://www.instagram.com/__form.x_/"
+node /downloads/amrsaiedai/refresh/add-page.js --remove --name "FORMX"
+```
+
+It prints `REMOVED 1 card · N left · cache ahmedalaa-vX.Y.Z`, bumps the cache the same way, and says
+`NOT FOUND` if nothing matched.
+
 Rule that matters more than the mechanics: only a URL that was actually verified goes in. Facebook
 blocks anonymous requests, so a page URL is verified by the agent that publishes there or by the
 account holder, not by fetching it. If a page cannot be confirmed it stays off the screen and is
