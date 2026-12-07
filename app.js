@@ -478,7 +478,7 @@
   }
   function agoAr(iso) {
     var mins = Math.max(0, Math.round((refTime() - new Date(iso).getTime()) / 60000));
-    if (mins < 2) return 'دلوقتي';
+    if (mins < 2) return 'قبل أقل من دقيقتين';
     if (mins < 60) return 'قبل ' + mins + ' دقيقة';
     var h = Math.round(mins / 60);
     if (h < 24) return 'قبل ' + h + ' ساعة';
