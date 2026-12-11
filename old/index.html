@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070a14">
+<meta name="robots" content="noindex,nofollow">
+<title>AHMED ALAA</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AHMED ALAA">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div id="gate" class="gate">
+  <div class="gate-card">
+    <div class="mark" aria-hidden="true">
+      <svg viewBox="0 0 100 100" width="64" height="64"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4de3ff"/><stop offset="1" stop-color="#9a7cff"/></linearGradient></defs><path d="M22 78 L42 22 L50 22 L70 78 L58 78 L52 58 L38 58 L32 78 Z M41 48 L50 48 L45.5 33 Z" fill="url(#g1)" transform="skewX(-8) translate(8 0)"/></svg>
+    </div>
+    <h1>AHMED ALAA</h1>
+    <p class="muted">كل شغلك في شاشة واحدة. اكتب كلمة السر.</p>
+    <form id="gateForm" autocomplete="off">
+      <input id="pw" type="password" inputmode="text" placeholder="كلمة السر" autocomplete="current-password" required>
+      <button type="submit" id="gateBtn">دخول</button>
+    </form>
+    <p id="gateErr" class="err" hidden>كلمة السر غلط. جرّب تاني.</p>
+    <p class="tiny muted">البيانات متشفّرة جوه الملف، مش نص مقروء.</p>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <header class="top">
+    <div class="brand">
+      <div class="mark sm" aria-hidden="true">
+        <svg viewBox="0 0 100 100" width="30" height="30"><defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4de3ff"/><stop offset="1" stop-color="#9a7cff"/></linearGradient></defs><path d="M22 78 L42 22 L50 22 L70 78 L58 78 L52 58 L38 58 L32 78 Z M41 48 L50 48 L45.5 33 Z" fill="url(#g2)" transform="skewX(-8) translate(8 0)"/></svg>
+      </div>
+      <div class="brand-txt"><b>AHMED ALAA</b><span id="todayLabel" class="tiny muted"></span></div>
+    </div>
+    <button id="lockBtn" class="icon-btn" aria-label="قفل">قفل</button>
+  </header>
+
+  <div id="staleBadge" class="stale" hidden></div>
+  <main id="view"></main>
+
+  <nav class="tabbar" id="tabbar">
+    <a href="#/" data-tab="/"><span class="ti">◧</span><span>نظرة</span></a>
+    <a href="#/tasks" data-tab="/tasks"><span class="ti">☑</span><span>المهام</span></a>
+    <a href="#/projects" data-tab="/projects"><span class="ti">▤</span><span>المشاريع</span></a>
+    <a href="#/followups" data-tab="/followups"><span class="ti">◔</span><span>المتابعات</span></a>
+    <button id="moreBtn" class="tabmore"><span class="ti">⋯</span><span>المزيد</span></button>
+  </nav>
+
+  <div id="sheet" class="sheet" hidden>
+    <div class="sheet-card">
+      <a href="#/forget">حاجات ممكن أنساها</a>
+      <a href="#/ideas">الأفكار</a>
+      <a href="#/activity">سجل النشاط</a>
+      <a href="#/office">مكتب الترسانة</a>
+      <a href="#/pages">صفحاتي وقنواتي</a>
+      <a href="#/week">الأسبوع</a>
+      <button id="sheetClose">إغلاق</button>
+    </div>
+  </div>
+
+  <div id="ring" class="ring" hidden aria-hidden="true">
+    <svg viewBox="0 0 120 120" width="120" height="120">
+      <circle cx="60" cy="60" r="46" class="ring-bg"/>
+      <circle cx="60" cy="60" r="46" class="ring-fg"/>
+      <path d="M40 62 L54 76 L82 46" class="ring-tick"/>
+    </svg>
+  </div>
+  <div id="toast" class="toast" hidden></div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
